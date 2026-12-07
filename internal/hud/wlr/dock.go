@@ -329,11 +329,10 @@ func (d *dock) run(ctx context.Context) error {
 		}
 
 		// Animation tick: background work breathes, needs tabs protrude, expanded
-		// tabs' elapsed label ticks over once a second, and permission tabs
-		// pulse their halo. Each of these is an independent cheap no-op when
-		// its state doesn't apply, so calling all three for every surface on
-		// every ~20Hz iteration costs nothing for the common case of a
-		// collapsed, non-permission surface.
+		// tabs' elapsed label ticks over once a second. Each of these is an
+		// independent cheap no-op when its state doesn't apply, so calling
+		// both for every surface on every ~20Hz iteration costs nothing for
+		// the common case of a collapsed surface.
 		now := time.Now()
 
 		// Resolve the browse tracker's dwell timers. Disarm in this backend is a
@@ -344,7 +343,6 @@ func (d *dock) run(ctx context.Context) error {
 		for _, s := range d.surfaces {
 			s.animateTick(now)
 			s.tickElapsed(now, d)
-			s.tickHalo(now, d)
 		}
 
 		// Force Dispatch() to return in bounded time. wl_callback is
@@ -431,9 +429,7 @@ func (d *dock) applySnapshot(snap []sessionView) {
 		// second are equal — otherwise the `ls.state != st` skip-check below
 		// would defeat itself and every broadcast would force a repaint
 		// regardless of whether anything about this surface actually
-		// changed. HaloPhase is filled in per-branch below: it is quantised
-		// against the surface's own motionStart (the same epoch tickHalo
-		// uses), which does not exist yet for a surface not yet created.
+		// changed.
 		st := render.TabState{
 			Activity:          s.Activity,
 			Attention:         s.Attention,
@@ -449,12 +445,6 @@ func (d *dock) applySnapshot(snap []sessionView) {
 		}
 		if ls, ok := d.surfaces[s.ID]; ok {
 			st.Expanded = ls.state.Expanded // preserve hover state across snapshot updates
-			// Use the surface's own motionStart as the halo epoch — the same
-			// one tickHalo will use on the next animation tick — so the
-			// phase baked in here and the phase tickHalo advances from later
-			// never disagree.
-			_, haloPhase := render.HaloPhaseStep(ls.motionStart, now)
-			st.HaloPhase = haloPhase
 			if ls.state != st {
 				ls.state = st
 				ls.repaint(d)
@@ -465,16 +455,9 @@ func (d *dock) applySnapshot(snap []sessionView) {
 			ls.attention = s.Attention
 			ls.stateSince = s.StateSince
 			ls.lastElapsed = render.ElapsedString(st.Elapsed)
-			step, _ := render.HaloPhaseStep(ls.motionStart, now)
-			ls.lastHaloStep = step
 			// Re-stack: slot may have changed.
 			ls.setSlot(slot)
 		} else {
-			// st.HaloPhase stays at its zero value: motionStart is only
-			// assigned inside newLayerSurface below, so there is no epoch to
-			// quantise against yet. The very next animation tick (tickHalo)
-			// corrects it to the real phase, well within the ~50ms idle-poll
-			// bound — imperceptible for a slow 1.6s pulse.
 			ls, err := newLayerSurface(d, slot, s.ID, s.Activity, s.Attention, st)
 			if err != nil {
 				d.log.Warn("create surface", "id", s.ID, "err", err)
@@ -483,8 +466,6 @@ func (d *dock) applySnapshot(snap []sessionView) {
 			}
 			ls.stateSince = s.StateSince
 			ls.lastElapsed = render.ElapsedString(st.Elapsed)
-			step, _ := render.HaloPhaseStep(ls.motionStart, now)
-			ls.lastHaloStep = step
 			d.surfaces[s.ID] = ls
 		}
 		slot++

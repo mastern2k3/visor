@@ -69,9 +69,6 @@ func TestPalette_AllTokensPopulated(t *testing.T) {
 				t.Errorf("%s/%s: zero gradient stop: %+v", name, sname, sc)
 			}
 		}
-		if p.Permission.Halo == 0 || !p.Permission.Glow {
-			t.Errorf("%s: permission must have a halo and glow enabled", name)
-		}
 		scalars := map[string]uint32{
 			"WorkRunning": p.WorkRunning, "WorkDone": p.WorkDone,
 			"WorkFailed": p.WorkFailed, "WorkOff": p.WorkOff,
@@ -126,30 +123,6 @@ func TestPalette_AttentionStatesAreMostSaturated(t *testing.T) {
 					t.Errorf("%s: %s chroma %d must exceed %s chroma %d",
 						name, attn.label, chroma(attn.c), qname, chroma(q))
 				}
-			}
-		}
-	}
-}
-
-// Permission is the only state that pulses. Glow is the mechanism that makes
-// red dominate despite amber being more luminous, so no other state may take
-// it — a second glowing state would flatten the hierarchy.
-func TestPalette_OnlyPermissionGlows(t *testing.T) {
-	for _, name := range Themes() {
-		p := Theme(name)
-		if !p.Permission.Glow {
-			t.Errorf("%s: permission must glow", name)
-		}
-		others := map[string]StateColors{
-			"needs": p.Needs, "working": p.Working,
-			"ack": p.Ack, "dismissed": p.Dismissed,
-		}
-		for oname, sc := range others {
-			if sc.Glow {
-				t.Errorf("%s: %s must not glow", name, oname)
-			}
-			if sc.Halo != 0 {
-				t.Errorf("%s: %s must not define a halo (got %#06x)", name, oname, sc.Halo)
 			}
 		}
 	}

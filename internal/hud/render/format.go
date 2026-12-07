@@ -80,28 +80,6 @@ func ElapsedChanged(since, now time.Time, last string) (changed bool, str string
 	return str != last, str
 }
 
-// HaloPhaseStep quantises `now` into one of HaloSteps discrete steps of the
-// HaloPeriod pulse cycle starting at `start` (see HaloSteps for why 8 and not
-// ~30), returning both the step index and the HaloPhase in [0,1) it
-// corresponds to. Callers compare the step against the last-rendered one to
-// decide whether a redraw is warranted at all.
-func HaloPhaseStep(start, now time.Time) (step int, phase float64) {
-	// Integer nanosecond arithmetic, not float seconds: HaloPeriod (1.6) has
-	// no exact float64 representation, so a naive
-	// elapsed.Seconds()/HaloPeriod computation lands a hair under exact step
-	// boundaries (e.g. 0.6/1.6*8 evaluates to ~2.999999999995, not 3) and
-	// truncates one step short. Nanoseconds are exact integers, so the mod
-	// and scaled division below never misses a boundary.
-	periodNS := int64(HaloPeriod * float64(time.Second))
-	elapsedNS := now.Sub(start).Nanoseconds() % periodNS
-	if elapsedNS < 0 {
-		elapsedNS += periodNS
-	}
-	step = int(elapsedNS * int64(HaloSteps) / periodNS)
-	phase = float64(step) / float64(HaloSteps)
-	return step, phase
-}
-
 // MotionOut is how many pixels a tab is currently shifted outward from its
 // resting position, away from the screen edge — the animated part only, not
 // the static AlertProtrusion an attention=needs tab already sits at.
@@ -123,8 +101,8 @@ func HaloPhaseStep(start, now time.Time) (step int, phase float64) {
 //
 // The breathe is the entire background-work indicator: motion instead of
 // pixels. Window moves cost nothing and run at the full tick rate, where an
-// in-buffer indicator would be capped at HaloSteps per HaloPeriod by the cost
-// of re-rendering and re-uploading the tab.
+// in-buffer indicator would be capped at a few fps by the cost of
+// re-rendering and re-uploading the tab.
 //
 // phase is a per-tab randomised offset so adjacent tabs do not move in
 // lockstep; it applies to the wobble only.

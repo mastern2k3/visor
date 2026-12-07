@@ -74,13 +74,6 @@ type layerSurface struct {
 	// lastElapsed is the last elapsed-time string actually painted, so
 	// tickElapsed only repaints when the visible text would change.
 	lastElapsed string
-	// lastHaloStep is the last-painted render.HaloSteps index of the
-	// permission halo pulse, so tickHalo only repaints when the quantised
-	// step actually advances. motionStart doubles as the halo's phase epoch —
-	// background work (breathe) and permission (halo) are independent states
-	// per Palette.For's precedence, so sharing one reference time causes no
-	// interference between the two animations.
-	lastHaloStep int
 
 	// dirty is true when a state change happened but the most recent repaint
 	// couldn't acquire a buffer (both were in-flight). The next wl_buffer.release
@@ -339,9 +332,8 @@ func (s *layerSurface) computeRightMargin(now time.Time) int32 {
 // stateElapsed/elapsedChanged/haloPhaseStep used to live here, duplicated
 // verbatim in internal/hud/x11/tab.go. Task 8 review flagged the duplication
 // (none of the three touch anything wlr-specific) and asked for the logic to
-// be hoisted into internal/hud/render alongside ElapsedString/HaloPeriod/
-// HaloSteps, which it already depended on. See render.Elapsed /
-// render.ElapsedChanged / render.HaloPhaseStep.
+// be hoisted into internal/hud/render alongside ElapsedString, which it
+// already depended on. See render.Elapsed / render.ElapsedChanged.
 
 // tickElapsed repaints an expanded surface when its elapsed label would
 // change. Collapsed surfaces draw no panel text (state.Expanded gates
@@ -357,25 +349,6 @@ func (s *layerSurface) tickElapsed(now time.Time, d *dock) {
 	}
 	s.lastElapsed = str
 	s.state.Elapsed = render.Elapsed(s.stateSince, now)
-	s.repaint(d)
-}
-
-// tickHalo repaints a surface whose current state glows (permission only)
-// when the quantised halo step advances. Unlike tickElapsed this is not
-// gated on Expanded: the halo pulses on the capsule itself, which is visible
-// at rest. Non-glowing surfaces return immediately without even computing a
-// step, so a collapsed, non-permission surface never repaints on the
-// animation tick.
-func (s *layerSurface) tickHalo(now time.Time, d *dock) {
-	if !d.palette.For(s.state.Activity, s.state.Attention, s.state.Waiting).Glow {
-		return
-	}
-	step, phase := render.HaloPhaseStep(s.motionStart, now)
-	if step == s.lastHaloStep {
-		return
-	}
-	s.lastHaloStep = step
-	s.state.HaloPhase = phase
 	s.repaint(d)
 }
 

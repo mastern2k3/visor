@@ -111,14 +111,6 @@ type tab struct {
 	// lastElapsed is the last elapsed-time string actually painted, so
 	// tickElapsed only re-renders when the visible text would change.
 	lastElapsed string
-	// lastHaloStep is the last-rendered render.HaloSteps index of the
-	// permission halo pulse, so tickHalo only re-renders when the quantised
-	// step actually advances. motionStart doubles as the halo's phase epoch —
-	// background work (breathe) and permission (halo) are independent states
-	// per Palette.For's precedence, so sharing one reference time causes no
-	// interference between the two animations.
-	lastHaloStep int
-
 	// overflow is set when the rendered label is wider than the panel can show.
 	// When true, hovering the tab also spawns a tooltip window with the
 	// full text. Recomputed on every render.
@@ -540,13 +532,11 @@ func (t *tab) hideTooltip() {
 // window, not by re-rendering it. The panel text is always drawn into the
 // buffer; whether it is visible on screen depends only on the window's X
 // position (see setExpanded), so a collapsed tab's buffer can go stale
-// (Elapsed/HaloPhase computed at an old "now") without anyone seeing it —
-// tickElapsed/tickHalo only bother refreshing it once it is actually hovered
-// or glowing.
+// (Elapsed computed at an old "now") without anyone seeing it —
+// tickElapsed only bothers refreshing it once it is actually hovered.
 //
-// Elapsed and HaloPhase are both derived from `now`, but each is quantised
-// (Elapsed to whole seconds, HaloPhase to render.HaloSteps) so that repeated
-// calls within the same quantum are equal — otherwise render()'s
+// Elapsed is derived from `now` but quantised to whole seconds, so that
+// repeated calls within the same second are equal — otherwise render()'s
 // equality-based skip-check on t.lastState would defeat itself and every
 // snapshot broadcast would force a redraw regardless of whether anything
 // about this tab actually changed.
@@ -563,7 +553,6 @@ func (t *tab) tabState(now time.Time) render.TabState {
 	if path == name {
 		path = ""
 	}
-	_, haloPhase := render.HaloPhaseStep(t.motionStart, now)
 	return render.TabState{
 		Activity:  t.sess.Activity,
 		Attention: t.sess.Attention,
@@ -595,7 +584,6 @@ func (t *tab) tabState(now time.Time) render.TabState {
 		Square:            !t.opt.argb,
 		BackgroundRunning: t.sess.BackgroundRunning,
 		BackgroundOutcome: t.sess.BackgroundOutcome,
-		HaloPhase:         haloPhase,
 	}
 }
 
@@ -615,30 +603,13 @@ func (t *tab) tickElapsed(now time.Time) {
 	t.render(now)
 }
 
-// tickHalo re-renders a tab whose current state glows (permission only) when
-// the quantised halo step advances. Unlike tickElapsed this is not gated on
-// hover: the halo pulses on the capsule itself, which is visible at rest.
-// Non-glowing tabs return immediately without even computing a step, so a
-// collapsed, non-permission tab never re-renders on the animation tick.
-func (t *tab) tickHalo(now time.Time) {
-	if !t.palette.For(t.sess.Activity, t.sess.Attention, t.sess.Waiting).Glow {
-		return
-	}
-	step, _ := render.HaloPhaseStep(t.motionStart, now)
-	if step == t.lastHaloStep {
-		return
-	}
-	t.lastHaloStep = step
-	t.render(now)
-}
-
 // render generates the full expanded buffer (capsule + panel + text) and
 // installs it as the window's background pixmap. Called once after faces are
 // assigned and whenever the rendered state changes.
 //
 // now is threaded in by the caller rather than read fresh here, so the
-// instant that drove a tick's re-render decision (tickElapsed/tickHalo) is
-// exactly the instant baked into the painted Elapsed/HaloPhase values —
+// instant that drove a tick's re-render decision (tickElapsed) is
+// exactly the instant baked into the painted Elapsed value —
 // there is no second, independent time.Now() call that could (in principle,
 // however unlikely in practice) land a step past the one the caller decided
 // on.

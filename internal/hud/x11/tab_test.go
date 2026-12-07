@@ -137,5 +137,4 @@ func TestTickX_NeedsAndBackgroundAtPeak_MarginExactlyZero(t *testing.T) {
 // review flagged the duplication and asked for the logic (and its test
 // table) to be hoisted into internal/hud/render, since none of the three
 // touch anything x11-specific. See render.Elapsed / render.ElapsedChanged /
-// render.HaloPhaseStep and their tests in
 // internal/hud/render/format_test.go.

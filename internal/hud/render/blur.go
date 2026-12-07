@@ -1,6 +1,6 @@
 package render
 
-// Box blur used by the tab renderer's drop shadow and permission halo. Kept
+// Box blur used by the tab renderer's drop shadow. Kept
 // out of tab.go because it is generic image plumbing with no knowledge of tab
 // geometry.
 

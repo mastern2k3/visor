@@ -3,14 +3,11 @@ package render
 import "sort"
 
 // StateColors is the per-state colour token group. Top/Base/Bot are the three
-// vertical gradient stops of the capsule (Base sits at 62%). Halo is the glow
-// colour used only when Glow is set.
+// vertical gradient stops of the capsule (Base sits at 62%).
 type StateColors struct {
 	Top  uint32
 	Base uint32
 	Bot  uint32
-	Halo uint32
-	Glow bool
 }
 
 // Palette is the COMPLETE set of colour decisions for one theme — not just the
@@ -138,7 +135,7 @@ func init() {
 	// dimmed so "busy, needs nothing" stops shouting.
 	register(Palette{
 		Name:       "tuned",
-		Permission: StateColors{Top: 0xff8a7d, Base: 0xff5a4f, Bot: 0xe04338, Halo: 0xff5a4f, Glow: true},
+		Permission: StateColors{Top: 0xff8a7d, Base: 0xff5a4f, Bot: 0xe04338},
 		Needs:      StateColors{Top: 0xf7c95e, Base: 0xe8ad2e, Bot: 0xc9911c},
 		Working:    StateColors{Top: 0x7fa8bd, Base: 0x5e8fa8, Bot: 0x4a7690},
 		Ack:        StateColors{Top: 0x5b6472, Base: 0x4a5260, Bot: 0x3c4351},
@@ -150,7 +147,7 @@ func init() {
 	// carried by the breathe motion and the outcome stripe, not hue.
 	register(Palette{
 		Name:       "silent",
-		Permission: StateColors{Top: 0xff8a7d, Base: 0xff4d43, Bot: 0xdd3a30, Halo: 0xff4d43, Glow: true},
+		Permission: StateColors{Top: 0xff8a7d, Base: 0xff4d43, Bot: 0xdd3a30},
 		Needs:      StateColors{Top: 0xffc86b, Base: 0xffa826, Bot: 0xe08b12},
 		Working:    StateColors{Top: 0x49525f, Base: 0x3d4653, Bot: 0x333b47},
 		Ack:        StateColors{Top: 0x3d434e, Base: 0x343a45, Bot: 0x2c313b},
@@ -161,7 +158,7 @@ func init() {
 	// dark WorkRunning because teal segments vanish on a light capsule.
 	register(Palette{
 		Name:        "traffic",
-		Permission:  StateColors{Top: 0xff7b6e, Base: 0xf43f31, Bot: 0xd22a1d, Halo: 0xf43f31, Glow: true},
+		Permission:  StateColors{Top: 0xff7b6e, Base: 0xf43f31, Bot: 0xd22a1d},
 		Needs:       StateColors{Top: 0xffd24d, Base: 0xfbbf24, Bot: 0xe0a509},
 		Working:     StateColors{Top: 0x7fe3d0, Base: 0x34d3b4, Bot: 0x1fb598},
 		Ack:         StateColors{Top: 0x8b95a5, Base: 0x71809a, Bot: 0x5c6a82},

@@ -275,11 +275,10 @@ func (d *dock) run() error {
 }
 
 // animate ticks each tab's animation state: position breathe, the once-a-
-// second elapsed-label refresh on expanded tabs, and the permission halo
-// pulse. tick/tickElapsed/tickHalo are each individually cheap no-ops when
-// their state doesn't apply (not working / not hovered / not glowing), so
-// calling all three for every tab on every ~30Hz frame costs nothing for the
-// common case of a collapsed, non-permission tab.
+// second elapsed-label refresh on expanded tabs. tick/tickElapsed are each
+// cheap no-ops when their state doesn't apply (not moving / not hovered), so
+// calling both for every tab on every ~30Hz frame costs nothing for the
+// common case of a collapsed tab.
 func (d *dock) animate(now time.Time) {
 	if d.screenDirty.Swap(false) {
 		d.relayout()
@@ -293,14 +292,12 @@ func (d *dock) animate(now time.Time) {
 	for _, t := range d.tabs {
 		t.tick(now)
 		t.tickElapsed(now)
-		t.tickHalo(now)
 	}
-	// The help tab never moves (it's not a session) but tick()/tickElapsed/
-	// tickHalo are no-ops for it, so calling them is harmless.
+	// The help tab never moves (it's not a session) but tick()/tickElapsed
+	// are no-ops for it, so calling them is harmless.
 	if d.helpT != nil {
 		d.helpT.tick(now)
 		d.helpT.tickElapsed(now)
-		d.helpT.tickHalo(now)
 	}
 }
 

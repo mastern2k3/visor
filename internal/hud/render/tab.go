@@ -3,7 +3,6 @@ package render
 import (
 	"image"
 	"image/color"
-	"math"
 	"time"
 
 	"github.com/fogleman/gg"
@@ -81,28 +80,12 @@ const (
 	// Background work is signalled by MOTION, not by pixels: the tab swells
 	// outward from the screen edge and back while any background work runs.
 	// Window moves are free (pure win.Move / SetMargin) and smooth at the full
-	// tick rate, where anything drawn is capped at HaloSteps per HaloPeriod
-	// (~5fps) by the re-render cost. Slower and larger than the wobble so the
+	// tick rate, where anything drawn is capped at a few fps by the
+	// re-render cost. Slower and larger than the wobble so the
 	// two read as clearly different motions — they never appear together (the
 	// wobble overrides), but a session alternates between them over its life.
 	WorkBreatheAmp    = 6.0
 	WorkBreathePeriod = 2.7
-
-	// HaloPeriod is the permission halo's full pulse cycle length in seconds.
-	HaloPeriod = 1.6
-	// HaloSteps is how many discrete phase steps the halo pulse is quantised
-	// to per cycle. The original plan called for ~30 steps, which would mean
-	// ~30 DrawTab calls plus ~30 PutImage/CopyRGBA uploads of the ~72KB
-	// (BufW*BufH*4 = 335*54*4) buffer *per second, per blocked tab* — that
-	// contradicts the premise the whole design rests on, that rendering is
-	// event-driven and the 30Hz animation loop only moves windows. The
-	// 3-pass box blur drawHalo runs over the same buffer is roughly 760k
-	// samples and comfortably sub-millisecond, so the render cost was never
-	// the constraint; the redraw *count* was. 8 steps gives 8/1.6 = 5
-	// renders/sec — still a smooth ease for a slow pulse — for a sixth of
-	// the redraws, and only for tabs whose StateColors.Glow is true
-	// (permission only).
-	HaloSteps = 8
 
 	// Work-bar: a segmented strip along the capsule's bottom inside edge,
 	// replacing the old stacked dots which cramped at this width.
@@ -145,10 +128,6 @@ type TabState struct {
 
 	BackgroundRunning int
 	BackgroundOutcome string // "" | "done" | "failed"
-
-	// HaloPhase in [0,1) drives the permission pulse. Ignored for states
-	// whose StateColors.Glow is false.
-	HaloPhase float64
 }
 
 // TabImage is the rendered output plus the metadata both backends need.
@@ -274,14 +253,11 @@ func DrawTab(s TabState, f *Faces, p Palette) TabImage {
 	}
 
 	// --- capsule ----------------------------------------------------------
-	// Shadow and halo stay CapsuleW wide, not CapsuleDrawW: the capsule's
-	// trailing edge is welded to the screen edge, so a shadow or glow there
+	// The shadow stays CapsuleW wide, not CapsuleDrawW: the capsule's
+	// trailing edge is welded to the screen edge, so a shadow there
 	// would be invisible in x11 and would only push a dark band into the panel.
 	if s.Shadow {
 		drawShadow(dc, cx, cy, float64(CapsuleW), ch, rad)
-	}
-	if sc.Glow {
-		drawHalo(dc, cx, cy, float64(CapsuleW), ch, sc.Halo, s.HaloPhase, rad)
 	}
 
 	grad := gg.NewLinearGradient(0, cy, 0, cy+ch)
@@ -408,25 +384,6 @@ func drawShadow(dc *gg.Context, x, y, w, h, rad float64) {
 	sh.SetRGBA(0, 0, 0, 0.55)
 	sh.Fill()
 	dc.DrawImage(boxBlur(sh.Image().(*image.RGBA), 3, 3), 0, 0)
-}
-
-// drawHalo paints a soft coloured glow around the capsule, pulsing with phase.
-// Only used for the permission state.
-//
-// Like drawShadow, the shape carries no +Radius overhang: it extends 2px past
-// the capsule on every side and nothing more, so the glow cannot wash the
-// panel's leading edge in the x11 orientation.
-func drawHalo(dc *gg.Context, x, y, w, h float64, halo uint32, phase, rad float64) {
-	// (1-cos)/2 maps phase to [0,1] with zero derivative at the endpoints, so
-	// the pulse eases rather than snapping at its extremes.
-	t := (1 - math.Cos(phase*2*math.Pi)) / 2
-	alpha := 0.25 + 0.35*t
-	c := rgbaOf(halo)
-	g := gg.NewContext(BufW, BufH)
-	g.DrawRoundedRectangle(x-2, y-2, w+4, h+4, rad+2)
-	g.SetRGBA(float64(c.R)/255, float64(c.G)/255, float64(c.B)/255, alpha)
-	g.Fill()
-	dc.DrawImage(boxBlur(g.Image().(*image.RGBA), 4, 2), 0, 0)
 }
 
 // rgbaOf converts a packed 0xRRGGBB to an opaque color.RGBA.

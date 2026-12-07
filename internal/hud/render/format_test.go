@@ -61,7 +61,7 @@ func TestElapsedString(t *testing.T) {
 // internal/hud/x11/tab_test.go and internal/hud/wlr/surface_test.go. Task 8
 // review flagged the duplication (the decisions never touched a
 // backend-specific type) and asked for one copy, here, backing the hoisted
-// Elapsed/ElapsedChanged/HaloPhaseStep.
+// Elapsed/ElapsedChanged.
 
 // TestElapsed_ZeroTimestamp_ClampsToZero pins the defence against a zero
 // StateSince: time.Since(time.Time{}) is about 2562047h positive (not
@@ -135,44 +135,5 @@ func TestElapsedChanged_ZeroTimestamp(t *testing.T) {
 	}
 	if !changed {
 		t.Errorf("ElapsedChanged = false, want true")
-	}
-}
-
-// --- HaloPhaseStep ---------------------------------------------------------
-
-// TestHaloPhaseStep_FullCycle walks a full HaloPeriod (1.6s) in HaloSteps (8)
-// equal increments and pins the exact step/phase pairs by hand — not by
-// calling the formula under test a second time — so the test can actually
-// catch a regression in the quantisation math rather than restating it. This
-// is exactly the table that caught the original float-precision bug (a naive
-// elapsed.Seconds()/HaloPeriod computation landed a hair under exact step
-// boundaries at +600ms, +1.2s and +1.4s).
-func TestHaloPhaseStep_FullCycle(t *testing.T) {
-	start := time.Unix(0, 0)
-	cases := []struct {
-		elapsed  time.Duration
-		wantStep int
-		wantPh   float64
-	}{
-		{0, 0, 0.000},
-		{200 * time.Millisecond, 1, 0.125},
-		{400 * time.Millisecond, 2, 0.250},
-		{600 * time.Millisecond, 3, 0.375},
-		{800 * time.Millisecond, 4, 0.500},
-		{1000 * time.Millisecond, 5, 0.625},
-		{1200 * time.Millisecond, 6, 0.750},
-		{1400 * time.Millisecond, 7, 0.875},
-		// One full period later, the cycle repeats from step 0.
-		{1600 * time.Millisecond, 0, 0.000},
-		{1800 * time.Millisecond, 1, 0.125},
-	}
-	for _, c := range cases {
-		step, phase := HaloPhaseStep(start, start.Add(c.elapsed))
-		if step != c.wantStep {
-			t.Errorf("HaloPhaseStep(+%v): step = %d, want %d", c.elapsed, step, c.wantStep)
-		}
-		if diff := phase - c.wantPh; diff > 1e-9 || diff < -1e-9 {
-			t.Errorf("HaloPhaseStep(+%v): phase = %v, want %v", c.elapsed, phase, c.wantPh)
-		}
 	}
 }
