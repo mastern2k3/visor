@@ -97,11 +97,6 @@ func (s *Store) ApplyHook(event string, p hookpayload.Enriched) *Session {
 	}
 
 	switch event {
-	case "SessionStart":
-		// JumpCmd is captured by the hook CLI from $VISOR_JUMP_CMD and is
-		// only meaningful at session creation. Set unconditionally here
-		// (including to "") so a SessionStart replay reflects current intent.
-		sess.JumpCmd = p.JumpCmd
 	case "SessionEnd":
 		// Keep the entry as a tombstone — Snapshot() filters Ended sessions
 		// out so the HUD tab disappears, but byPath still resolves so

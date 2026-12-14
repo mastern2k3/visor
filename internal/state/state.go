@@ -69,9 +69,6 @@ type Session struct {
 	WindowID       string `json:"window_id,omitempty"` // WM-specific locator
 	WM             string `json:"wm,omitempty"`        // "niri" | "sway" | "hypr" | "x11" | "tmux"
 	TmuxPane       string `json:"tmux_pane,omitempty"`
-	// JumpCmd is the launcher-declared custom jump command captured at
-	// SessionStart from $VISOR_JUMP_CMD. Empty for ordinary sessions.
-	JumpCmd string `json:"jump_cmd,omitempty"`
 
 	// Title sources (both come from the JSONL; customTitle wins when set).
 	AiTitle     string `json:"ai_title,omitempty"`
@@ -196,7 +193,6 @@ func NewStore() *Store {
 			WM:             p.WM,
 			WindowID:       p.WindowID,
 			TmuxPane:       p.TmuxPane,
-			JumpCmd:        p.JumpCmd,
 			FirstSeen:      p.FirstSeen,
 			Ended:          p.Ended,
 		}
@@ -240,7 +236,6 @@ func (s *Store) snapshotPersist() []persistedSession {
 			WM:             sess.WM,
 			WindowID:       sess.WindowID,
 			TmuxPane:       sess.TmuxPane,
-			JumpCmd:        sess.JumpCmd,
 			FirstSeen:      sess.FirstSeen,
 			Dismissed:      sess.Attention == AttentionDismiss,
 			Ended:          sess.Ended,

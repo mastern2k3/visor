@@ -24,11 +24,16 @@ func runDaemon(args []string) {
 	verbose := fs.Bool("v", false, "verbose logging")
 	_ = fs.Parse(args)
 
+	// Everything the daemon creates is private; this also makes the socket
+	// 0600 from the moment Listen creates it, not just after the chmod.
+	syscall.Umask(0o077)
+
 	level := slog.LevelInfo
 	if *verbose {
 		level = slog.LevelDebug
 	}
 	log := slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: level}))
+	startPprof()
 
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
@@ -108,13 +113,10 @@ func makeHandler(store *state.Store, log *slog.Logger) ipc.Handler {
 			// Dispatch in a goroutine so a slow X conn doesn't block the IPC reply.
 			go func() {
 				t := focus.Target{
-					WM:        sess.WM,
-					WindowID:  sess.WindowID,
-					TmuxPane:  sess.TmuxPane,
-					PID:       sess.PID,
-					SessionID: sess.ID,
-					CWD:       sess.CWD,
-					JumpCmd:   sess.JumpCmd,
+					WM:       sess.WM,
+					WindowID: sess.WindowID,
+					TmuxPane: sess.TmuxPane,
+					PID:      sess.PID,
 				}
 				if err := focus.Dispatch(t); err != nil {
 					log.Warn("jump", "id", req.ID, "err", err)

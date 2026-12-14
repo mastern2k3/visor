@@ -17,7 +17,9 @@ func ProjectsDir() string {
 }
 
 // Socket is the daemon's Unix socket path.
-// Honours $VISOR_SOCK, else $XDG_RUNTIME_DIR/visor.sock, else /tmp.
+// Honours $VISOR_SOCK, else $XDG_RUNTIME_DIR/visor.sock, else the state dir.
+// Never /tmp: there another local user could pre-create the socket and
+// receive every hook payload.
 func Socket() string {
 	if s := os.Getenv("VISOR_SOCK"); s != "" {
 		return s
@@ -25,7 +27,7 @@ func Socket() string {
 	if rt := os.Getenv("XDG_RUNTIME_DIR"); rt != "" {
 		return filepath.Join(rt, "visor.sock")
 	}
-	return filepath.Join(os.TempDir(), "visor.sock")
+	return filepath.Join(StateDir(), "visor.sock")
 }
 
 // StateDir is where the daemon persists crash-recovery state.

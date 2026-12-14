@@ -129,6 +129,7 @@ func runHUD(args []string) {
 			}
 			fmt.Print(summary)
 		case "open":
+			startPprof()
 			if err := b.Open(); err != nil {
 				fmt.Fprintln(os.Stderr, "hud open:", err)
 				os.Exit(1)

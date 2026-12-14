@@ -24,6 +24,8 @@ test:
 install: build
     mkdir -p {{bindir}}
     install -m755 bin/visor {{bindir}}/visor
+    # Rewrite the hook wrapper so it names this binary by absolute path.
+    {{bindir}}/visor install > /dev/null
     @echo "installed {{bindir}}/visor"
 
 # Remove build output.

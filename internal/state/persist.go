@@ -33,7 +33,6 @@ type persistedSession struct {
 	WM             string    `json:"wm,omitempty"`
 	WindowID       string    `json:"window_id,omitempty"`
 	TmuxPane       string    `json:"tmux_pane,omitempty"`
-	JumpCmd        string    `json:"jump_cmd,omitempty"`
 	FirstSeen      time.Time `json:"first_seen,omitempty"`
 	Dismissed      bool      `json:"dismissed,omitempty"`
 	// Ended marks a session whose SessionEnd hook has fired. We keep the
